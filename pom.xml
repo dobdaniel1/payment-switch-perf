@@ -1,0 +1,196 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>io.github.dobdaniel1</groupId>
+  <artifactId>payment-switch-perf</artifactId>
+  <version>0.1.0</version>
+  <description>JMeter performance tests for payment-switch-simulator</description>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+    <!-- Target -->
+    <switch.host>localhost</switch.host>
+    <switch.port>8000</switch.port>
+    <switch.reset>true</switch.reset>
+    <switch.hostAStatus>up</switch.hostAStatus>
+
+    <!-- Load shape: tps is card transactions per second across all threads -->
+    <perf.threads>1</perf.threads>
+    <perf.rampup>1</perf.rampup>
+    <perf.duration>20</perf.duration>
+    <perf.tps>5</perf.tps>
+
+    <!-- Service level objectives checked after the run, per flow. The median is the
+         sensitive check; p95 and p99 leave room for short stalls on a shared laptop or runner. -->
+    <slo.p50Ms>25</slo.p50Ms>
+    <slo.p95Ms>250</slo.p95Ms>
+    <slo.p99Ms>1000</slo.p99Ms>
+    <slo.errorPct>0</slo.errorPct>
+    <slo.minTpsRatio>0.9</slo.minTpsRatio>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>6.1.3</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.fasterxml.jackson.core</groupId>
+      <artifactId>jackson-databind</artifactId>
+      <version>2.23.0</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Old results must never be checked against the SLOs, and JMeter refuses a non-empty report folder. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-clean-plugin</artifactId>
+        <version>3.5.0</version>
+        <executions>
+          <execution>
+            <id>clean-jmeter-results</id>
+            <phase>initialize</phase>
+            <goals>
+              <goal>clean</goal>
+            </goals>
+            <configuration>
+              <excludeDefaultDirectories>true</excludeDefaultDirectories>
+              <filesets>
+                <fileset>
+                  <directory>${project.build.directory}/jmeter</directory>
+                  <includes>
+                    <include>results/**</include>
+                    <include>reports/**</include>
+                  </includes>
+                </fileset>
+              </filesets>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <!-- Declared before failsafe so the load test runs before the SLO checks. -->
+      <plugin>
+        <groupId>com.lazerycode.jmeter</groupId>
+        <artifactId>jmeter-maven-plugin</artifactId>
+        <version>3.8.0</version>
+        <executions>
+          <execution>
+            <id>configuration</id>
+            <goals>
+              <goal>configure</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>run</id>
+            <goals>
+              <goal>jmeter</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <jmeterVersion>5.6.3</jmeterVersion>
+          <testFilesIncluded>
+            <jMeterTestFile>switch.jmx</jMeterTestFile>
+          </testFilesIncluded>
+          <testResultsTimestamp>false</testResultsTimestamp>
+          <resultsFileFormat>csv</resultsFileFormat>
+          <generateReports>true</generateReports>
+          <jMeterProcessJVMSettings>
+            <xms>512</xms>
+            <xmx>1024</xmx>
+          </jMeterProcessJVMSettings>
+          <propertiesUser>
+            <host>${switch.host}</host>
+            <port>${switch.port}</port>
+            <reset>${switch.reset}</reset>
+            <hostAStatus>${switch.hostAStatus}</hostAStatus>
+            <threads>${perf.threads}</threads>
+            <rampup>${perf.rampup}</rampup>
+            <duration>${perf.duration}</duration>
+            <tps>${perf.tps}</tps>
+          </propertiesUser>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <version>3.6.1</version>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
+        <configuration>
+          <systemPropertyVariables>
+            <reportsDir>${project.build.directory}/jmeter/reports</reportsDir>
+            <tps>${perf.tps}</tps>
+            <p50Ms>${slo.p50Ms}</p50Ms>
+            <p95Ms>${slo.p95Ms}</p95Ms>
+            <p99Ms>${slo.p99Ms}</p99Ms>
+            <errorPct>${slo.errorPct}</errorPct>
+            <minTpsRatio>${slo.minTpsRatio}</minTpsRatio>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+
+  <profiles>
+    <!-- Default values above are the smoke run. -->
+    <profile>
+      <id>load</id>
+      <properties>
+        <perf.threads>20</perf.threads>
+        <perf.rampup>20</perf.rampup>
+        <perf.duration>180</perf.duration>
+        <perf.tps>50</perf.tps>
+      </properties>
+    </profile>
+    <profile>
+      <id>spike</id>
+      <properties>
+        <perf.threads>100</perf.threads>
+        <perf.rampup>5</perf.rampup>
+        <perf.duration>60</perf.duration>
+        <perf.tps>150</perf.tps>
+        <!-- Past the capacity knee (about 140 TPS on one uvicorn worker): slower is expected, errors are not. -->
+        <slo.p50Ms>300</slo.p50Ms>
+        <slo.p95Ms>1000</slo.p95Ms>
+        <slo.p99Ms>2000</slo.p99Ms>
+        <slo.minTpsRatio>0.8</slo.minTpsRatio>
+      </properties>
+    </profile>
+    <profile>
+      <id>soak</id>
+      <properties>
+        <perf.threads>10</perf.threads>
+        <perf.rampup>20</perf.rampup>
+        <perf.duration>1800</perf.duration>
+        <perf.tps>20</perf.tps>
+      </properties>
+    </profile>
+    <profile>
+      <id>failover</id>
+      <properties>
+        <switch.hostAStatus>timeout</switch.hostAStatus>
+        <perf.threads>20</perf.threads>
+        <perf.rampup>20</perf.rampup>
+        <perf.duration>120</perf.duration>
+        <perf.tps>50</perf.tps>
+      </properties>
+    </profile>
+  </profiles>
+</project>

@@ -1,0 +1,55 @@
+name: perf
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Load profile
+        type: choice
+        options: [smoke, load, failover, spike]
+        default: load
+
+jobs:
+  perf:
+    runs-on: ubuntu-latest
+    env:
+      # Smoke on every push. Heavier profiles only on demand, since shared runners are noisy.
+      PROFILE: ${{ inputs.profile || 'smoke' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check out the system under test
+        uses: actions/checkout@v4
+        with:
+          repository: dobdaniel1/payment-switch-simulator
+          path: switch
+
+      - name: Start the switch with PostgreSQL
+        run: docker compose -f switch/docker-compose.yml up -d --build --wait
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Run ${{ env.PROFILE }} profile
+        run: |
+          if [ "$PROFILE" = smoke ]; then mvn -B verify; else mvn -B verify -P"$PROFILE"; fi
+
+      - name: Upload JMeter report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jmeter-${{ env.PROFILE }}
+          path: |
+            target/jmeter/reports
+            target/jmeter/results
+            target/jmeter/logs
+            target/failsafe-reports
+
+      - name: Switch logs on failure
+        if: failure()
+        run: docker compose -f switch/docker-compose.yml logs api
