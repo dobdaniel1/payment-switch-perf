@@ -16,7 +16,7 @@ The first 3 minute run at 50 transactions per second failed 0.5% of requests, an
 - On a collision the code assumed any integrity error meant a duplicate request, found no original, and answered **HTTP 500**. Uvicorn then closed the connection, failing the client's next request too.
 - Collisions grow with the square of volume, so at a steady 50 TPS about 1 in 6 transactions would fail by the end of each hour. The 55 unit tests at 99% coverage could not see it.
 
-The fix in the switch now builds RRNs from a PostgreSQL sequence and only treats the terminal and STAN constraint as a duplicate. The first version of the fix used a counter row that each transaction locked until commit; the same load test showed p95 rising to 398 ms as transactions queued on that row, so it was replaced with a sequence, which needs no lock.
+The fix in the switch now builds RRNs from a PostgreSQL sequence and only treats the terminal and STAN constraint as a duplicate. The first version of the fix used a single counter row that each transaction locked until commit. At 50 TPS it performed the same as the final version, with sessions waiting on the lock in 1% of samples. Under the spike profile they waited in 88% of samples, throughput fell by 10% and the purchase median rose from 303 to 445 ms. A sequence needs no lock, so it replaced the counter row.
 
 A/B on the same machine, 3 minutes at 50 TPS each:
 
@@ -53,7 +53,7 @@ Cards are public test numbers (Visa, Mastercard including the 2-series, and Verv
 | spike | `mvn verify -Pspike` | 100 terminals in 5 s, 150 TPS, 1 min | 0 errors, p50 300 ms, p95 1 s, p99 2 s, 80% of target rate |
 | soak | `mvn verify -Psoak` | 10 terminals, 20 TPS, 30 min | same as load |
 
-The median is the sensitive check. p95 and p99 leave room for short stalls on a shared laptop or CI runner, which on this machine pushed the p95 of single 15 second windows to 300 ms while the median stayed at 6 ms.
+The median is the sensitive check. p95 and p99 leave room for short stalls on a shared test machine or CI runner, which on this machine pushed the p95 of single 15 second windows to 300 ms while the median stayed at 6 ms.
 
 Any value can be overridden, for example `mvn verify -Pload -Dperf.tps=80 -Dswitch.host=10.0.0.5`.
 

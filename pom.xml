@@ -26,7 +26,7 @@
     <perf.tps>5</perf.tps>
 
     <!-- Service level objectives checked after the run, per flow. The median is the
-         sensitive check; p95 and p99 leave room for short stalls on a shared laptop or runner. -->
+         sensitive check; p95 and p99 leave room for short stalls on a shared test machine or runner. -->
     <slo.p50Ms>25</slo.p50Ms>
     <slo.p95Ms>250</slo.p95Ms>
     <slo.p99Ms>1000</slo.p99Ms>
