@@ -55,7 +55,7 @@ Cards are public test numbers (Visa, Mastercard including the 2-series, and Verv
 
 The median is the sensitive check. p95 and p99 leave room for short stalls on a shared test machine or CI runner, which on this machine pushed the p95 of single 15 second windows to 300 ms while the median stayed at 6 ms.
 
-Any value can be overridden, for example `mvn verify -Pload -Dperf.tps=80 -Dswitch.host=10.0.0.5`.
+Any value can be overridden, for example `mvn verify -Pload -Dperf.tps=80 -Dswitch.host=10.0.0.5 -Dswitch.operatorKey=...`. Requests use the switch's operator key, `local-operator-key` by default.
 
 ## Results
 

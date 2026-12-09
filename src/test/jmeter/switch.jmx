@@ -39,7 +39,7 @@
         </elementProp>
       </ConfigTestElement>
       <hashTree/>
-      <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="JSON headers">
+      <HeaderManager guiclass="HeaderPanel" testclass="HeaderManager" testname="JSON and operator key headers">
         <collectionProp name="HeaderManager.headers">
           <elementProp name="" elementType="Header">
             <stringProp name="Header.name">Content-Type</stringProp>
@@ -48,6 +48,10 @@
           <elementProp name="" elementType="Header">
             <stringProp name="Header.name">Accept</stringProp>
             <stringProp name="Header.value">application/json</stringProp>
+          </elementProp>
+          <elementProp name="" elementType="Header">
+            <stringProp name="Header.name">Authorization</stringProp>
+            <stringProp name="Header.value">Bearer ${__P(operatorKey,local-operator-key)}</stringProp>
           </elementProp>
         </collectionProp>
       </HeaderManager>

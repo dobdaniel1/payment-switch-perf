@@ -16,6 +16,8 @@
     <!-- Target -->
     <switch.host>localhost</switch.host>
     <switch.port>8000</switch.port>
+    <!-- The operator key may act for any terminal. Override with -Dswitch.operatorKey=... -->
+    <switch.operatorKey>local-operator-key</switch.operatorKey>
     <switch.reset>true</switch.reset>
     <switch.hostAStatus>up</switch.hostAStatus>
 
@@ -112,6 +114,7 @@
           <propertiesUser>
             <host>${switch.host}</host>
             <port>${switch.port}</port>
+            <operatorKey>${switch.operatorKey}</operatorKey>
             <reset>${switch.reset}</reset>
             <hostAStatus>${switch.hostAStatus}</hostAStatus>
             <threads>${perf.threads}</threads>
