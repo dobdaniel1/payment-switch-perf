@@ -137,6 +137,10 @@
           </execution>
         </executions>
         <configuration>
+          <!-- Reports use each test's "Check that ..." display name -->
+          <statelessTestsetReporter implementation="org.apache.maven.plugin.surefire.extensions.junit5.JUnit5Xml30StatelessReporter">
+            <usePhrasedTestCaseMethodName>true</usePhrasedTestCaseMethodName>
+          </statelessTestsetReporter>
           <systemPropertyVariables>
             <reportsDir>${project.build.directory}/jmeter/reports</reportsDir>
             <tps>${perf.tps}</tps>

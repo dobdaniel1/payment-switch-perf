@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
 
@@ -44,6 +45,7 @@ class SloIT {
     }
 
     @Test
+    @DisplayName("Check that every transaction flow in the mix ran at least once")
     void everyFlowRan() {
         assertAll(FLOWS.stream().map(flow -> () ->
                 assertTrue(stats.has(flow) && stats.get(flow).get("sampleCount").asLong() > 0,
@@ -51,6 +53,7 @@ class SloIT {
     }
 
     @Test
+    @DisplayName("Check that each flow's error rate is within its budget")
     void errorRateWithinBudget() {
         double max = Double.parseDouble(System.getProperty("errorPct", "0"));
         Stream<Executable> checks = FLOWS.stream().filter(stats::has).map(flow -> () -> {
@@ -64,6 +67,7 @@ class SloIT {
     }
 
     @Test
+    @DisplayName("Check that each flow's p50, p95 and p99 latency are within objectives")
     void latencyWithinObjectives() {
         double p50 = Double.parseDouble(System.getProperty("p50Ms", "25"));
         double p95 = Double.parseDouble(System.getProperty("p95Ms", "250"));
@@ -83,6 +87,7 @@ class SloIT {
     }
 
     @Test
+    @DisplayName("Check that the run sustained the target throughput")
     void sustainedTargetThroughput() {
         double target = Double.parseDouble(System.getProperty("tps", "5"));
         double ratio = Double.parseDouble(System.getProperty("minTpsRatio", "0.9"));
@@ -96,6 +101,7 @@ class SloIT {
     }
 
     @Test
+    @DisplayName("Check that no setup or teardown request failed")
     void noSetupFailures() {
         assertEquals(0, stats.get("Total").get("errorCount").asLong()
                         - FLOWS.stream().filter(stats::has)
